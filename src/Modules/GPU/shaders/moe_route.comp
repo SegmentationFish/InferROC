@@ -1,0 +1,44 @@
+#version 450
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 SegmentationFish
+// InferVK - see LICENSE at the repository root. No warranty.
+// top-k mixture-of-experts routing: softmax over all experts, keep the k largest, optionally
+// renormalise over the selected set. One workgroup per token row, thread 0 does the scan.
+layout(local_size_x = 64) in;
+layout(binding = 0) readonly buffer L { float logits[]; };
+layout(binding = 1) writeonly buffer I { uint ids[]; };
+layout(binding = 2) writeonly buffer W { float wts[]; };
+layout(push_constant) uniform PC { uint rows; uint nExp; uint k; uint norm; } pc;
+
+shared uint used[512];
+
+void main() {
+    uint r = gl_WorkGroupID.x;
+    if (gl_LocalInvocationID.x != 0u) return;
+    if (r >= pc.rows || pc.nExp > 512u || pc.k > 16u) return;
+    float mx = -3.0e38;
+    for (uint e = 0u; e < pc.nExp; e++) {
+        used[e] = 0u;
+        mx = max(mx, logits[r * pc.nExp + e]);
+    }
+    float sum = 0.0;
+    for (uint e = 0u; e < pc.nExp; e++) sum += exp(logits[r * pc.nExp + e] - mx);
+    float inv = 1.0 / max(sum, 1.0e-20);
+    float acc = 0.0;
+    for (uint j = 0u; j < pc.k; j++) {
+        uint best = 0u;
+        float bv = -1.0;
+        for (uint e = 0u; e < pc.nExp; e++) {
+            if (used[e] != 0u) continue;
+            float p = exp(logits[r * pc.nExp + e] - mx) * inv;
+            if (p > bv) { bv = p; best = e; }
+        }
+        used[best] = 1u;
+        ids[r * pc.k + j] = best;
+        wts[r * pc.k + j] = bv;
+        acc += bv;
+    }
+    if (pc.norm != 0u && acc > 0.0) {
+        for (uint j = 0u; j < pc.k; j++) wts[r * pc.k + j] /= acc;
+    }
+}

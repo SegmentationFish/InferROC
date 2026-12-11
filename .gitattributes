@@ -1,0 +1,25 @@
+* text=auto
+
+# line endings: LF in the repository, native on checkout
+*.cpp   text eol=lf
+*.hpp   text eol=lf
+*.c     text eol=lf
+*.h     text eol=lf
+*.comp  text eol=lf
+*.js    text eol=lf
+*.css   text eol=lf
+*.html  text eol=lf
+*.md    text eol=lf
+*.py    text eol=lf
+*.txt   text eol=lf
+# Windows launchers must keep CRLF in the working tree
+*.cmd   text eol=crlf
+*.ps1   text eol=crlf
+# shell scripts run on Linux (containers, Radeon Cloud instances); CRLF breaks the shebang
+*.sh     text eol=lf
+Dockerfile text eol=lf
+CMakeLists.txt text eol=lf
+LICENSE text eol=lf
+
+# spv files are build output, never diff them
+*.spv binary

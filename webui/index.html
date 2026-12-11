@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f7f6">
+<title>InferVK studio — SDXL on Vulkan</title>
+<link rel="icon" href="favicon.svg">
+<link rel="preload" href="fonts/UbuntuMono-Regular.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <img class="logo" src="logo-ink.svg" alt="InferVK">
+      <span class="brand-text">studio · SDXL · Vulkan</span>
+    </div>
+
+    <div class="dirbar">
+      <button id="dirBtn" class="dirbtn" type="button" aria-expanded="false">
+        <label for="modelDir" class="sr-only">模型目录</label>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4.2a1.5 1.5 0 0 1 1.06.44L11 7.5h8.5A1.5 1.5 0 0 1 21 9v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>
+        <span id="dirLabel" class="dirlabel">模型目录</span>
+        <svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="dirow">
+        <input id="modelDir" spellcheck="false" placeholder="E:/ofc-data/noobai">
+        <button id="scanBtn" class="btn ghost small" type="button">扫描</button>
+        <span id="scanState" class="pill muted">未扫描</span>
+      </div>
+    </div>
+
+    <div class="topactions">
+      <span id="device" class="pill muted">连接中</span>
+      <button id="termsBtn" class="btn ghost small terms-btn" type="button" title="水印、版权与 AI 图像安全">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a2 2 0 0 1 2 2v14l-7-3.5L5 20V6a2 2 0 0 1 2-2z"/></svg>
+        <span>条款</span>
+      </button>
+      <button id="cleanBtn" class="btn ghost small clean-btn" type="button" title="POST /api/unload">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M6 7l1 12h10l1-12"/></svg>
+        <span>清理显存</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <div class="pane pane-setup" role="tabpanel" aria-label="参数">
+      <aside class="rail rail-left" aria-label="参数设置">
+        <section class="card">
+          <div class="card-head"><h2>模型</h2><span class="hint">扫描后自动填充</span></div>
+          <label class="field"><span>UNet / Checkpoint</span><select id="unetSel"></select></label>
+          <label class="field"><span>CLIP-L</span><select id="clipLSel"></select></label>
+          <label class="field"><span>CLIP-G</span><select id="clipGSel"></select></label>
+          <label class="field last"><span>VAE</span><select id="vaeSel"></select></label>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><h2>LoRA</h2><span class="hint">合并进 Q8 UNet</span></div>
+          <label class="field"><span>LoRA 文件</span><select id="loraSel"><option value="">不使用</option></select></label>
+          <div class="field last range">
+            <div class="range-head"><span>强度</span><output id="loraScaleV">1.00</output></div>
+            <input id="loraScale" type="range" min="0" max="1.5" step="0.05" value="1">
+          </div>
+          <p class="note">DoRA 的 dora_scale 暂按普通 LoRA 忽略。</p>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><h2>采样</h2><span class="hint">v-pred 推荐 leading</span></div>
+          <div class="grid2">
+            <label class="field"><span>步数</span><input id="steps" type="number" min="1" max="200" value="20"></label>
+            <label class="field"><span>CFG</span><input id="cfg" type="number" min="0" max="20" step="0.1" value="3.0"></label>
+            <label class="field"><span>采样器</span>
+              <select id="samplerSel">
+                <option value="euler">Euler</option>
+                <option value="euler_a">Euler a</option>
+                <option value="dpmpp_2m">DPM++ 2M</option>
+                <option value="dpmpp_2s_a">DPM++ 2S a</option>
+                <option value="dpm2">DPM2</option>
+                <option value="dpm2_a">DPM2 a</option>
+                <option value="heun">Heun</option>
+                <option value="lms">LMS</option>
+                <option value="ddim">DDIM</option>
+              </select>
+            </label>
+            <label class="field"><span>Schedule</span>
+              <select id="spacingSel"><option value="leading">Leading</option><option value="trailing">Trailing</option></select>
+            </label>
+            <label class="field"><span>Seed</span><input id="seed" type="number" value="42"></label>
+            <button id="diceBtn" class="btn ghost fieldbtn" type="button">随机</button>
+            <label class="field last"><span>宽</span><input id="width" type="number" min="64" step="64" value="768"></label>
+            <label class="field last"><span>高</span><input id="height" type="number" min="64" step="64" value="1024"></label>
+          </div>
+          <div class="checks">
+            <label class="check"><input id="vpred" type="checkbox"><span title="仅 v-pred 模型（文件名含 vpred）勾选">v-prediction</span></label>
+            <label class="check"><input id="dynthresh" type="checkbox"><span>dynamic threshold</span></label>
+            <label class="check"><input id="zsnr" type="checkbox"><span>zero-SNR</span></label>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>图生图 / 局部重绘</h2>
+            <button id="useLastBtn" class="btn tiny" type="button" disabled>用当前结果</button>
+          </div>
+          <label class="field"><span>源图（PNG / PPM）</span><input id="initFile" type="file" accept=".png,.ppm"></label>
+          <div id="initRow" class="refrow" hidden>
+            <img id="initPreview" class="refimg" alt="源图预览">
+            <div class="refmeta">
+              <span id="initName" class="refname">—</span>
+              <button id="clearInitBtn" class="btn tiny" type="button">清除</button>
+            </div>
+          </div>
+          <div class="field range">
+            <div class="range-head"><span>重绘强度</span><output id="denoiseV">0.60</output></div>
+            <input id="denoise" type="range" min="0.05" max="1" step="0.05" value="0.6">
+          </div>
+          <label class="field"><span>蒙版（白色 = 重绘）</span><input id="maskFile" type="file" accept=".png,.ppm"></label>
+          <div id="maskRow" class="refrow" hidden>
+            <img id="maskPreview" class="refimg" alt="蒙版预览">
+            <div class="refmeta">
+              <span id="maskName" class="refname">—</span>
+              <button id="clearMaskBtn" class="btn tiny" type="button">清除</button>
+            </div>
+          </div>
+          <div class="grid2">
+            <label class="field last"><span>羽化（latent px）</span><input id="maskFeather" type="number" min="0" max="64" value="8"></label>
+            <label class="check"><input id="maskInvert" type="checkbox"><span>黑 = 重绘</span></label>
+          </div>
+          <p class="note">源图会缩放到当前画布；蒙版需与源图同尺寸。无蒙版 = 图生图，有蒙版 = 局部重绘。</p>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><h2>Latent → PNG</h2><span class="hint">只用 VAE</span></div>
+          <label class="field"><span>latent 文件（.bin / .f32）</span><input id="latentFile" type="file" accept=".bin,.f32"></label>
+          <label class="field last"><span>解码 VAE</span><select id="decodeVae"></select></label>
+          <button id="decodeBtn" class="btn ghost block" type="button">用 VAE 解码</button>
+          <p id="decodeStatus" class="note" role="status"></p>
+        </section>
+      </aside>
+    </div>
+
+    <section class="stagecol">
+      <div class="pane pane-prompt" role="tabpanel" aria-label="提示词">
+        <div class="promptbar card">
+          <div class="card-head"><h2>提示词</h2><span class="hint">Enter 生成 · Shift+Enter 换行</span></div>
+          <label class="field"><span>正向</span><textarea id="prompt" rows="3" placeholder="masterpiece, best quality, 1girl, solo, ..."></textarea></label>
+          <label class="field last"><span>负向</span><textarea id="negative" rows="2" placeholder="worst quality, low quality, ..."></textarea></label>
+        </div>
+      </div>
+
+      <div class="stage" id="stage">
+        <div id="placeholder" class="placeholder">
+          <img class="ph-logo" src="logo-ink.svg" alt="">
+          <p>画布为空</p>
+          <span>填好提示词后开始生成</span>
+        </div>
+        <canvas id="result" hidden aria-label="生成结果"></canvas>
+        <div id="progressWrap" class="progress-wrap" hidden>
+          <div class="progress-row">
+            <span id="progressText">准备中</span>
+            <span id="progressPct" class="num">0%</span>
+          </div>
+          <div class="bar"><i id="bar"></i></div>
+        </div>
+      </div>
+
+      <div class="actionbar">
+        <div class="action-left">
+          <button id="generateBtn" class="btn primary" type="button">生成</button>
+          <button id="cancelBtn" class="btn ghost" type="button" disabled>取消</button>
+          <span id="genInfo" class="hint num"></span>
+        </div>
+        <div class="action-right">
+          <button id="mobInfoBtn" class="btn ghost small mob-only" type="button" aria-label="输出信息" title="输出信息">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+          </button>
+          <a id="download" class="btn ghost small" href="#" download hidden>下载 PNG</a>
+          <button id="openOut" class="btn ghost small" type="button" disabled>在浏览器打开</button>
+        </div>
+      </div>
+
+      <div id="notice" class="notice" role="alert" hidden>
+        <span id="noticeText"></span>
+        <button id="noticeClose" class="notice-close" type="button" aria-label="关闭提示">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div id="decodeResultWrap" class="card decode-result" hidden>
+        <div class="card-head"><h2>解码结果</h2><span class="hint" id="decodeInfo"></span></div>
+        <img id="decodeResult" alt="latent 解码结果">
+      </div>
+    </section>
+
+    <div class="pane pane-info" role="tabpanel" aria-label="输出">
+      <aside class="rail rail-right" aria-label="输出信息">
+        <section class="card info-card">
+          <div class="card-head"><h2>本次输出</h2><span class="pill muted" id="jobState">空闲</span></div>          <div id="lastOut" class="outpath">尚无</div>
+          <dl class="meta-grid">
+            <div><dt>尺寸</dt><dd id="metaSize" class="num">—</dd></div>
+            <div><dt>seed</dt><dd id="metaSeed" class="num">—</dd></div>
+            <div><dt>耗时</dt><dd id="metaTime" class="num">—</dd></div>
+            <div><dt>速度</dt><dd id="metaSpeed" class="num">—</dd></div>
+          </dl>
+        </section>
+
+        <section class="card wmcard" id="wmCard">
+          <div class="card-head"><h2>水印</h2><span class="pill muted" id="wmState">开启</span></div>
+          <label class="check"><input id="watermark" type="checkbox" checked><span>导出时烧录水印</span></label>
+          <label class="field"><span>样式</span>
+            <select id="wmStyle">
+              <option value="shadow" selected>阴影</option>
+              <option value="invert">反色</option>
+              <option value="frame">相机条</option>
+            </select>
+          </label>
+          <div class="wm-spec">
+            <div><dt>引擎标识</dt><dd>INFERVK 词标</dd></div>
+            <div><dt>参数</dt><dd id="wmLine1">20_768x1024</dd></div>
+            <div><dt>种子</dt><dd class="accent" id="wmLine2">seed 42</dd></div>
+          </div>
+          <p class="note">阴影（默认）/ 反色 / 相机条三档；预览即导出效果。反色档保留 VK 红标识。</p>
+        </section>
+
+        <section class="card logcard">
+          <div class="card-head"><h2>运行日志</h2><button id="clearLog" class="btn tiny" type="button">清空</button></div>
+          <pre id="log" class="log" aria-live="polite"></pre>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><h2>提示</h2></div>
+          <p class="hint">768×768 约 4.2 s/步；768×1024 约 5.8 s/步。832×1216 显存紧张时把 scratch 调到 700 MB（CLI）。</p>
+          <p class="hint">VAE-only 解码会先卸载常驻 UNet 以腾出显存，下一次生成会重新加载。</p>
+        </section>
+      </aside>
+    </div>
+
+  </main>
+
+  <div class="mobar" id="mobar" hidden>
+    <button id="setupBtn" class="mobar-btn" type="button">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+      <span>参数</span>
+    </button>
+    <button id="mobPromptBtn" class="mobar-btn" type="button">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5h16v11H12l-4.5 4v-4H4z"/></svg>
+      <span>提示词</span>
+    </button>
+    <button id="mobGenBtn" class="mobar-btn gen" type="button">生成</button>
+  </div>
+
+  <div class="sheet" id="sheet" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <section class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sheet-handle"></div>
+      <header class="sheet-head">
+        <h2 id="sheetTitle">设置</h2>
+        <button class="sheet-close" type="button" data-close aria-label="关闭">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </header>
+      <div class="sheet-tabs" role="tablist" aria-label="设置分组">
+        <span class="sheet-ind" aria-hidden="true"></span>
+        <button class="sheet-tab" role="tab" aria-selected="true" data-view="setup">参数</button>
+        <button class="sheet-tab" role="tab" aria-selected="false" data-view="prompt">提示词</button>
+        <button class="sheet-tab" role="tab" aria-selected="false" data-view="info">输出</button>
+      </div>
+      <div class="sheet-body" id="sheetBody"></div>
+    </section>
+  </div>
+</div>
+<dialog id="terms" class="terms" aria-labelledby="termsTitle">
+  <div class="terms-head">
+    <div>
+      <span class="terms-kicker">InferVK studio · Terms of use</span>
+      <h2 id="termsTitle">使用条款</h2>
+    </div>
+    <button class="notice-close" type="button" data-terms-close aria-label="关闭">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="terms-body">
+    <section>
+      <h3>水印与标识</h3>
+      <p>从本工具导出（界面预览与下载、命令行 <code>--out</code>）的图片默认带水印：左下角为
+        <strong>INFERVK 词标</strong>，其下两行为 <code>步数_宽x高_模型名</code> 与
+        <code>seed 种子</code>，使用 Ubuntu Mono 绘制，字号随画布等比缩放。模型名取实际加载的权重文件名，
+        不是字面量 model。每个字符按自身位置采样背景决定明暗，跨明暗区域仍可读；词标为矢量路径填充，
+        VK 固定使用品牌红，不参与反色。水印提供阴影（默认）、反色、相机条三档，界面在「水印」卡片中切换，命令行用
+        <code>--wm-style shadow|invert|frame</code> 切换。界面水印默认开启，可在「水印」卡片中关闭；命令行用
+        <code>--no-watermark</code> 关闭。关闭后下载/写出的 PNG 保留原始 <code>tEXt</code> 参数块。</p>
+      <p>水印用于标识来源与复现参数，本身不构成版权声明，也不授权你对模型权重或生成内容主张任何额外权利。
+        请勿移除、遮挡、裁剪或伪造水印，将其用于误导他人认为图片由其他引擎生成。</p>
+    </section>
+    <section>
+      <h3>版权与许可</h3>
+      <ul>
+        <li>引擎 InferVK 以 <strong>GPL-3.0-only</strong> 发布；本界面、logo 与字号方案随源码一同分发。</li>
+        <li>模型权重来自第三方（NoobAI-XL / SDXL VAE / CLIP 等），各自许可以模型卡为准，引擎许可不覆盖权重。</li>
+        <li>生成图的著作权归属按你所在地区的法律与你所用权重的许可条款确定，部分模型（如 Fair AI 系列）限制商用与再分发。</li>
+        <li>提示词、参考图与蒙版由你提供，你需确保拥有相应权利；由此产生的纠纷由使用者承担。</li>
+        <li>导出分享时建议同时注明：引擎 = InferVK（自建 Vulkan 计算），权重 = 第三方预训练模型。</li>
+      </ul>
+    </section>
+    <section>
+      <h3>AI 图像安全</h3>
+      <ul>
+        <li>禁止生成或传播违法内容，包括但不限于涉及未成年人的性化内容、非自愿的真实人物私密影像、暴力与恐怖宣传、仇恨歧视、诈骗与虚假信息。</li>
+        <li>禁止将生成图用于假冒他人身份、伪造证件、误导性新闻或任何可能造成人身、财产、名誉损害的用途。</li>
+        <li>涉及可识别的真人形象时，须取得本人授权；公开发布请标注「AI 生成」并保留水印与参数。</li>
+        <li>本工具不做内容审核，输出的判断与后果由使用者与部署者负责。</li>
+      </ul>
+    </section>
+    <section>
+      <h3>免责声明</h3>
+      <p>本软件按「现状」提供，不附带任何明示或默示担保。作者不对生成内容的准确性、合法性、可用性或由此产生的任何直接、间接损失承担责任。若你不接受上述条款，请停止使用并删除本地副本。</p>
+    </section>
+  </div>
+  <div class="terms-foot">
+    <span>水印 · 版权 · AI 图像安全</span>
+    <button class="btn ghost small" type="button" data-terms-close>知道了</button>
+  </div>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>

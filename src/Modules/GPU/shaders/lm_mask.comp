@@ -1,0 +1,16 @@
+#version 450
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 SegmentationFish
+// InferVK - see LICENSE at the repository root. No warranty.
+// causal mask for a prefill chunk: query row qr (0..qrows-1) sits at absolute position off+qr,
+// so key column c is masked when c > off+qr. rows = heads*qrows.
+layout(local_size_x = 256) in;
+layout(binding = 0) buffer S { float s[]; };
+layout(push_constant) uniform PC { uint rows; uint cols; uint qrows; uint off; } pc;
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= pc.rows * pc.cols) return;
+    uint qr = (i / pc.cols) % pc.qrows;
+    if ((i % pc.cols) > pc.off + qr) s[i] = -3.0e38;
+}

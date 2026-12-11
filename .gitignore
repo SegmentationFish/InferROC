@@ -1,0 +1,50 @@
+# build artifacts
+build/
+cmake-build-*/
+*.spv
+
+# local dev-only symlink to build/shaders (never shipped)
+/shaders
+
+# binaries
+*.exe
+*.obj
+*.o
+
+# outputs (images / latents / dumps)
+*.ppm
+*.png
+*.jpg
+*.f32
+*.bin
+
+# editors / logs
+.vscode/
+.idea/
+*.log
+
+# runtime folders
+output/
+
+# local dev launchers; release launchers live in packaging/ and ship in the package
+/bin/
+/start-infervk-server.cmd
+/stop-infervk-server.cmd
+
+# debug artifacts
+probe_out.txt
+dbg_*.f32
+
+# agent scratch
+.workbuddy/
+
+# internal handover notes
+HANDOVER.md
+PLAN-*.md
+
+# local test inputs (mask/tone fixtures)
+input/
+
+# local scratch
+tools/tmp/
+tools/__pycache__/

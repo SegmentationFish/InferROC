@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# InferVK release launcher. All paths are relative to this package, not the source tree.
+exec "$(cd "$(dirname "$0")" && pwd)/bin/infervk" "$@"

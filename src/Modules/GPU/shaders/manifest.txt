@@ -1,0 +1,108 @@
+# InferVK shader recipes - generated from the former CMake shader list.
+# Format: <output.spv> <source.comp> [DEFINE=VALUE ...]
+# CMake and the runtime shader cache both read this file; keep it as the single source of truth.
+
+vadd.spv vadd.comp
+gemm.spv gemm.comp
+gemm_nn.spv gemm_nn.comp
+gemm_nt.spv gemm_nt.comp
+gemm_tn.spv gemm_tn.comp
+copy_nd.spv copy_nd.comp
+ew2.spv ew2.comp
+mul_grad.spv mul_grad.comp
+rowdot.spv rowdot.comp
+colsum_mul_add.spv colsum_mul_add.comp
+colsum_add.spv colsum_add.comp
+bcast_scalar.spv bcast_scalar.comp
+unary_fwd.spv unary_fwd.comp
+unary_bwd.spv unary_bwd.comp
+softmax_fwd.spv softmax_fwd.comp
+softmax_bwd.spv softmax_bwd.comp
+rmsnorm_fwd.spv rmsnorm_fwd.comp
+rmsnorm_bwd.spv rmsnorm_bwd.comp
+rowsum_fwd.spv rowsum_fwd.comp
+mean_seq.spv mean_seq.comp
+reduce_all.spv reduce_all.comp
+crossentropy_fwd.spv crossentropy_fwd.comp
+crossentropy_bwd.spv crossentropy_bwd.comp
+gather_rows.spv gather_rows.comp
+scatter_add_rows.spv scatter_add_rows.comp
+repeat_batch_bwd.spv repeat_batch_bwd.comp
+rope_fwd.spv rope_fwd.comp
+rope_bwd.spv rope_bwd.comp
+mask_fill_fwd.spv mask_fill_fwd.comp
+mask_fill_bwd.spv mask_fill_bwd.comp
+topk_sparse_fwd.spv topk_sparse_fwd.comp
+topk_sparse_bwd.spv topk_sparse_bwd.comp
+compact.spv compact.comp
+compact_bwd.spv compact_bwd.comp
+onehot_balance_fwd.spv onehot_balance_fwd.comp
+onehot_balance_bwd.spv onehot_balance_bwd.comp
+adamw.spv adamw.comp
+norm_sq.spv norm_sq.comp
+clip_finalize.spv clip_finalize.comp
+adaf_stats.spv adaf_stats.comp
+adafactor.spv adafactor.comp
+transpose.spv transpose.comp
+opt_norm.spv opt_norm.comp
+opt_stats.spv opt_stats.comp
+opt_meta.spv opt_meta.comp
+opt_update.spv opt_update.comp
+bias_gelu_fwd.spv bias_gelu_fwd.comp
+gelu_bias_bwd.spv gelu_bias_bwd.comp
+moe_merge_fwd.spv moe_merge_fwd.comp
+moe_merge_dy.spv moe_merge_dy.comp
+moe_merge_wg_grad.spv moe_merge_wg_grad.comp
+reduce_g.spv reduce_g.comp
+copy2.spv copy2.comp
+mul2.spv mul2.comp
+attn_softmax_fwd.spv attn_softmax_fwd.comp
+attn_softmax_bwd.spv attn_softmax_bwd.comp
+im2col.spv im2col.comp
+groupnorm.spv groupnorm.comp
+upsample2x.spv upsample2x.comp
+bias_add.spv bias_add.comp
+add2.spv add2.comp
+im2col_s2.spv im2col_s2.comp
+im2col_nd.spv im2col_nd.comp
+zero_insert.spv zero_insert.comp
+grid_sample_2d.spv grid_sample_2d.comp
+grid_sample_3d.spv grid_sample_3d.comp
+layernorm_fwd.spv layernorm_fwd.comp
+causal_mask.spv causal_mask.comp
+gemm_nt_q4k.spv gemm_nt_q4k.comp
+gemm_nt_q8.spv gemm_nt_q8.comp
+gemm_nt_q8_v.spv gemm_nt_q8_v.comp
+gemm_nn_q8.spv gemm_nn_q8.comp
+gemm_nn_q8_v.spv gemm_nn_q8_v.comp
+fused_attn.spv fused_attn.comp
+fused_attn_tiled.spv fused_attn_tiled.comp
+mask_mul.spv mask_mul.comp
+softmax_strided.spv softmax_strided.comp
+add_scaled.spv add_scaled.comp
+moe_route.spv moe_route.comp
+lm_mask.spv lm_mask.comp
+glu.spv glu.comp
+sa_im2col1d.spv sa_im2col1d.comp
+sa_col2im1d.spv sa_col2im1d.comp
+sa_snake.spv sa_snake.comp
+sa_rope.spv sa_rope.comp
+sa_scale.spv sa_scale.comp
+sa_bias_col.spv sa_bias_col.comp
+sa_causal_mask.spv sa_causal_mask.comp
+
+# joint-attention DiT (Flux / SD3): fp8 weights, adaLN modulation, 3-axis RoPE, T5 bias
+gemm_nt_fp8.spv gemm_nt_fp8.comp
+modulate.spv modulate.comp
+rope_axis.spv rope_axis.comp
+attn_bias.spv attn_bias.comp
+
+# Direct3D-V3 sparse DiT
+spdit_scatter_heads.spv spdit_scatter_heads.comp
+
+# tile-size / fused-bias variants of gemm_nt_q8_v
+gemm_nt_q8_v_bm128.spv gemm_nt_q8_v.comp DQBM=128 DQBN=64
+gemm_nt_q8_v_bk32.spv gemm_nt_q8_v.comp DQBM=64 DQBN=64 DQBK=32
+gemm_nt_q8_v_bm128_bk32.spv gemm_nt_q8_v.comp DQBM=128 DQBN=64 DQBK=32
+gemm_nt_q8_v_b.spv gemm_nt_q8_v.comp DQBIAS=1 DQBM=64 DQBN=64 DQBK=16
+gemm_nt_q8_v_bm128_b.spv gemm_nt_q8_v.comp DQBIAS=1 DQBM=128 DQBN=64 DQBK=16

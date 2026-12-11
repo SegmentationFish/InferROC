@@ -1,0 +1,9 @@
+Ubuntu Mono — Ubuntu Font Licence 1.0
+---------------------------------------
+UbuntuMono-Regular.woff / UbuntuMono-Bold.woff are the latin subsets of Ubuntu Mono,
+Copyright (c) 2010 Canonical Ltd., licensed under the Ubuntu Font Licence 1.0
+(https://www.ubuntu.com/legal/terms-and-policies/font-licence).
+
+They are redistributed unmodified for the InferVK studio web UI and for the
+watermark burned into exported PNGs. The licence permits redistribution and
+embedding as long as the font keeps its name and this notice travels with it.

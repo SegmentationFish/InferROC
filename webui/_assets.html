@@ -1,0 +1,69 @@
+<!doctype html>
+<meta charset="utf-8">
+@font-face {
+  font-family: "Ubuntu Mono";
+  src: url("fonts/UbuntuMono-Regular.woff") format("woff");
+  font-weight: 400;
+}
+<pre id="out">PENDING</pre>
+<script>
+const CHAR_FIRST = 32, CHAR_LAST = 126;
+const SIZES = [12, 14, 16, 18, 20, 22, 24, 28, 32];
+const HEX = '0123456789abcdef';
+function bytesToHex(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i++) {
+    s += HEX[bytes[i] >> 4] + HEX[bytes[i] & 15];
+  }
+  return s;
+}
+function bitsToHex(bits) {
+  const out = new Uint8Array(Math.ceil(bits.length / 8));
+  for (let i = 0; i < bits.length; i++) if (bits[i]) out[i >> 3] |= 0x80 >> (i & 7);
+  return bytesToHex(out);
+}
+function loadImg(src) {
+  return new Promise((res) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = () => res(null);
+    im.src = src;
+  });
+}
+async function run() {
+  await document.fonts.load('400 16px "Ubuntu Mono"');
+  await document.fonts.ready;
+  const cv = document.createElement('canvas');
+  cv.width = 64; cv.height = 64;
+  const c = cv.getContext('2d', { willReadFrequently: true });
+  const faces = [], bits = [];
+  for (const size of SIZES) {
+    c.clearRect(0, 0, 64, 64);
+    c.font = '400 ' + size + 'px "Ubuntu Mono"';
+    c.fillStyle = '#fff';
+    c.textBaseline = 'top';
+    const adv = Math.ceil(c.measureText('M').width);
+    const cw = adv, ch = Math.ceil(size * 1.4);
+    cv.width = cw; cv.height = ch;
+    c.clearRect(0, 0, cw, ch);
+    c.font = '400 ' + size + 'px "Ubuntu Mono"';
+    c.fillStyle = '#fff';
+    c.textBaseline = 'top';
+    faces.push([size, cw, ch, adv].join(','));
+    const acc = [];
+    for (let code = CHAR_FIRST; code <= CHAR_LAST; code++) {
+      c.clearRect(0, 0, cw, ch);
+      c.fillText(String.fromCharCode(code), 0, 0);
+      const d = c.getImageData(0, 0, cw, ch).data;
+      const row = [];
+      for (let i = 3; i < d.length; i += 4) row.push(d[i]);
+      acc.push(bytesToHex(row));
+    }
+    bits.push(acc.join(''));
+  }
+  document.getElementById('out').textContent =
+    'FONT_FACES=' + faces.join(';') + '\n' +
+    'FONT_BITS=' + bits.join('');
+}
+run();
+</script>
